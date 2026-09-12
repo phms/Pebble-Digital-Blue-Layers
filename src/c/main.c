@@ -36,8 +36,10 @@ static void draw_bt_glyph(GContext *ctx, GPoint o, GColor color) {
 static void panel_update_proc(Layer *layer, GContext *ctx) {
   GRect b = layer_get_bounds(layer);
   graphics_context_set_fill_color(ctx, GColorBlack);
-  // Left-anchored panel (~82% width), matching the 2016 classic layout.
-  graphics_fill_rect(ctx, GRect(0, b.size.h - 52, (b.size.w * 82) / 100, 52),
+  // Centred panel with equal left/right/top margins, running to the bottom edge
+  // (2016 classic look).
+  const int margin = 8;
+  graphics_fill_rect(ctx, GRect(margin, b.size.h - 64, b.size.w - 2 * margin, 64),
                      0, GCornerNone);
 }
 #endif
@@ -103,18 +105,39 @@ static void window_load(Window *window) {
   layer_add_child(root, s_panel_layer);
 #endif
 
-  // Round screens (chalk/gabbro) clip the corners, so center text and lift it.
-  GTextAlignment align = PBL_IF_RECT_ELSE(GTextAlignmentLeft, GTextAlignmentCenter);
-  int left = PBL_IF_RECT_ELSE(6, 0);
-  int width = PBL_IF_RECT_ELSE(bounds.size.w - 8, bounds.size.w);
-  int time_y = bounds.size.h - PBL_IF_RECT_ELSE(66, 84);
-  int date_y = bounds.size.h - PBL_IF_RECT_ELSE(22, 36);
+  // Layout differs by screen type:
+  //  - colour rectangular (basalt/emery): clock left-aligned, no panel (2016 look)
+  //  - B&W rectangular (aplite/diorite/flint): clock centred inside a centred panel
+  //  - round (chalk/gabbro): clock centred, lifted off the clipped bottom
+#if defined(PBL_ROUND)
+  GTextAlignment align = GTextAlignmentCenter;
+  int left = 0, date_left = 0, width = bounds.size.w;
+  int time_y = bounds.size.h - 84;
+  int date_y = bounds.size.h - 36;
+#elif defined(PBL_BW)
+  GTextAlignment align = GTextAlignmentCenter;
+  int left = 0, date_left = 0, width = bounds.size.w;
+  int time_y = bounds.size.h - 66;
+  int date_y = bounds.size.h - 22;
+#else
+  // Colour rectangular (basalt/emery). Match the 2016 basalt layout and scale
+  // its margins to the screen: 13px side + 9px bottom on 144x168.
+  // Glyph metrics (constant, same font sizes everywhere): frame-y -> visual
+  // offsets are +41 (LECO bottom), +5/+15 (GOTHIC top/bottom); left side
+  // bearings are 3 (LECO) and 1 (GOTHIC).
+  GTextAlignment align = GTextAlignmentLeft;
+  int side   = (13 * bounds.size.w + 72) / 144;   // ~13 basalt / 18 emery
+  int bottom = (9  * bounds.size.h + 84) / 168;    // ~9  basalt / 12 emery
+  int left = side - 3, date_left = side - 1, width = bounds.size.w - side - 4;
+  int date_y = bounds.size.h - bottom - 16;        // GOTHIC bottom offset (+1 to land the baseline)
+  int time_y = date_y - 45;                         // date top(+5) - 9px gap - LECO bottom(41)
+#endif
 
   const char *time_font = FONT_KEY_LECO_42_NUMBERS;
   const char *date_font = FONT_KEY_GOTHIC_14_BOLD;
 
   GRect time_f = GRect(left, time_y, width, 48);
-  GRect date_f = GRect(left, date_y, width, 18);
+  GRect date_f = GRect(date_left, date_y, width, 18);
 
   // Shadow layers sit 1px down-right, in black, for legibility over the art.
   s_time_shadow = make_text(GRect(time_f.origin.x + 1, time_f.origin.y + 1,
