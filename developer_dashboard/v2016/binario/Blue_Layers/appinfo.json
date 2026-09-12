@@ -1,0 +1,48 @@
+{
+    "targetPlatforms": [
+        "aplite", 
+        "basalt", 
+        "chalk"
+    ], 
+    "projectType": "native", 
+    "messageKeys": {}, 
+    "companyName": "Fabio PhMS", 
+    "enableMultiJS": false, 
+    "sdkVersion": "3", 
+    "versionLabel": "2.0", 
+    "longName": "Digital Blue Layers", 
+    "shortName": "Digital Blue Layers", 
+    "name": "blue-layers", 
+    "watchapp": {
+        "watchface": true
+    }, 
+    "displayName": "Digital Blue Layers", 
+    "uuid": "5b6a8881-9f15-4be0-ab6f-32dca3e4283c", 
+    "appKeys": {}, 
+    "capabilities": [
+        ""
+    ], 
+    "resources": {
+        "media": [
+            {
+                "targetPlatforms": null, 
+                "type": "bitmap", 
+                "menuIcon": true, 
+                "file": "images/screen.png", 
+                "name": "IMAGE_MENU"
+            }, 
+            {
+                "targetPlatforms": null, 
+                "type": "bitmap", 
+                "name": "IMAGE_BT_ICON", 
+                "file": "images/bt-icon.png"
+            }, 
+            {
+                "targetPlatforms": null, 
+                "type": "bitmap", 
+                "name": "IMAGE_BACKGROUND", 
+                "file": "images/background.png"
+            }
+        ]
+    }
+}

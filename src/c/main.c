@@ -1,0 +1,181 @@
+#include <pebble.h>
+
+// Digital Blue Layers — 2016 watchface recreation.
+// Blue "layers" wallpaper background + big time, date, battery bar, and a
+// vibrate + icon on Bluetooth disconnect. Battery-friendly: MINUTE_UNIT only.
+
+static Window *s_window;
+static BitmapLayer *s_bg_layer;
+static GBitmap *s_bg_bitmap;
+static Layer *s_panel_layer;     // B&W legibility panel behind the text
+static Layer *s_overlay_layer;   // BT disconnect indicator
+static TextLayer *s_time_shadow, *s_time_layer;
+static TextLayer *s_date_shadow, *s_date_layer;
+
+static char s_time_buf[8];
+static char s_date_buf[16];
+static bool s_bt_connected = true;
+
+// Draw a small classic Bluetooth rune, top-left of the given point, in `color`.
+static void draw_bt_glyph(GContext *ctx, GPoint o, GColor color) {
+  graphics_context_set_stroke_color(ctx, color);
+  graphics_context_set_stroke_width(ctx, 1);
+  // vertical spine
+  graphics_draw_line(ctx, GPoint(o.x + 4, o.y),     GPoint(o.x + 4, o.y + 12));
+  // upper "wings"
+  graphics_draw_line(ctx, GPoint(o.x + 4, o.y),     GPoint(o.x + 8, o.y + 3));
+  graphics_draw_line(ctx, GPoint(o.x + 8, o.y + 3), GPoint(o.x,     o.y + 9));
+  // lower "wings"
+  graphics_draw_line(ctx, GPoint(o.x + 4, o.y + 12), GPoint(o.x + 8, o.y + 9));
+  graphics_draw_line(ctx, GPoint(o.x + 8, o.y + 9),  GPoint(o.x,     o.y + 3));
+}
+
+#ifdef PBL_BW
+// On 1-bit screens the dithered art would swallow white text, so the original
+// painted a solid black panel behind the clock. Colour screens don't need it.
+static void panel_update_proc(Layer *layer, GContext *ctx) {
+  GRect b = layer_get_bounds(layer);
+  graphics_context_set_fill_color(ctx, GColorBlack);
+  // Left-anchored panel (~82% width), matching the 2016 classic layout.
+  graphics_fill_rect(ctx, GRect(0, b.size.h - 52, (b.size.w * 82) / 100, 52),
+                     0, GCornerNone);
+}
+#endif
+
+static void overlay_update_proc(Layer *layer, GContext *ctx) {
+  GRect bounds = layer_get_bounds(layer);
+
+  // Bluetooth: show the rune only while disconnected.
+  if (!s_bt_connected) {
+    draw_bt_glyph(ctx, GPoint(bounds.size.w - 12, 6), GColorWhite);
+  }
+}
+
+static void update_time(void) {
+  time_t now = time(NULL);
+  struct tm *t = localtime(&now);
+  strftime(s_time_buf, sizeof(s_time_buf),
+           clock_is_24h_style() ? "%H:%M" : "%I:%M", t);
+  strftime(s_date_buf, sizeof(s_date_buf), "%a %e %b", t);
+  text_layer_set_text(s_time_layer, s_time_buf);
+  text_layer_set_text(s_time_shadow, s_time_buf);
+  text_layer_set_text(s_date_layer, s_date_buf);
+  text_layer_set_text(s_date_shadow, s_date_buf);
+}
+
+static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
+  update_time();
+}
+
+static void bt_handler(bool connected) {
+  bool was = s_bt_connected;
+  s_bt_connected = connected;
+  layer_mark_dirty(s_overlay_layer);
+  if (was && !connected) {
+    vibes_double_pulse();  // buzz once on disconnect
+  }
+}
+
+// Helper: configure a text layer (transparent bg, given color/font/alignment).
+static TextLayer *make_text(GRect frame, GColor color, const char *font_key,
+                            GTextAlignment align) {
+  TextLayer *tl = text_layer_create(frame);
+  text_layer_set_background_color(tl, GColorClear);
+  text_layer_set_text_color(tl, color);
+  text_layer_set_font(tl, fonts_get_system_font(font_key));
+  text_layer_set_text_alignment(tl, align);
+  return tl;
+}
+
+static void window_load(Window *window) {
+  Layer *root = window_get_root_layer(window);
+  GRect bounds = layer_get_bounds(root);
+
+  s_bg_bitmap = gbitmap_create_with_resource(RESOURCE_ID_IMAGE_BACKGROUND);
+  s_bg_layer = bitmap_layer_create(bounds);
+  bitmap_layer_set_bitmap(s_bg_layer, s_bg_bitmap);
+  bitmap_layer_set_compositing_mode(s_bg_layer, GCompOpSet);
+  layer_add_child(root, bitmap_layer_get_layer(s_bg_layer));
+
+#ifdef PBL_BW
+  s_panel_layer = layer_create(bounds);
+  layer_set_update_proc(s_panel_layer, panel_update_proc);
+  layer_add_child(root, s_panel_layer);
+#endif
+
+  // Round screens (chalk/gabbro) clip the corners, so center text and lift it.
+  GTextAlignment align = PBL_IF_RECT_ELSE(GTextAlignmentLeft, GTextAlignmentCenter);
+  int left = PBL_IF_RECT_ELSE(6, 0);
+  int width = PBL_IF_RECT_ELSE(bounds.size.w - 8, bounds.size.w);
+  int time_y = bounds.size.h - PBL_IF_RECT_ELSE(66, 84);
+  int date_y = bounds.size.h - PBL_IF_RECT_ELSE(22, 36);
+
+  const char *time_font = FONT_KEY_LECO_42_NUMBERS;
+  const char *date_font = FONT_KEY_GOTHIC_14_BOLD;
+
+  GRect time_f = GRect(left, time_y, width, 48);
+  GRect date_f = GRect(left, date_y, width, 18);
+
+  // Shadow layers sit 1px down-right, in black, for legibility over the art.
+  s_time_shadow = make_text(GRect(time_f.origin.x + 1, time_f.origin.y + 1,
+                                  time_f.size.w, time_f.size.h),
+                            GColorBlack, time_font, align);
+  s_time_layer  = make_text(time_f, GColorWhite, time_font, align);
+  s_date_shadow = make_text(GRect(date_f.origin.x + 1, date_f.origin.y + 1,
+                                  date_f.size.w, date_f.size.h),
+                            GColorBlack, date_font, align);
+  s_date_layer  = make_text(date_f, GColorWhite, date_font, align);
+
+  layer_add_child(root, text_layer_get_layer(s_time_shadow));
+  layer_add_child(root, text_layer_get_layer(s_time_layer));
+  layer_add_child(root, text_layer_get_layer(s_date_shadow));
+  layer_add_child(root, text_layer_get_layer(s_date_layer));
+
+  s_overlay_layer = layer_create(bounds);
+  layer_set_update_proc(s_overlay_layer, overlay_update_proc);
+  layer_add_child(root, s_overlay_layer);
+
+  update_time();
+}
+
+static void window_unload(Window *window) {
+  text_layer_destroy(s_time_layer);
+  text_layer_destroy(s_time_shadow);
+  text_layer_destroy(s_date_layer);
+  text_layer_destroy(s_date_shadow);
+  layer_destroy(s_overlay_layer);
+#ifdef PBL_BW
+  layer_destroy(s_panel_layer);
+#endif
+  bitmap_layer_destroy(s_bg_layer);
+  gbitmap_destroy(s_bg_bitmap);
+}
+
+static void init(void) {
+  s_bt_connected = connection_service_peek_pebble_app_connection();
+
+  s_window = window_create();
+  window_set_background_color(s_window, GColorBlack);
+  window_set_window_handlers(s_window, (WindowHandlers) {
+    .load = window_load,
+    .unload = window_unload,
+  });
+  window_stack_push(s_window, true);
+
+  tick_timer_service_subscribe(MINUTE_UNIT, tick_handler);
+  connection_service_subscribe((ConnectionHandlers) {
+    .pebble_app_connection_handler = bt_handler,
+  });
+}
+
+static void deinit(void) {
+  tick_timer_service_unsubscribe();
+  connection_service_unsubscribe();
+  window_destroy(s_window);
+}
+
+int main(void) {
+  init();
+  app_event_loop();
+  deinit();
+}

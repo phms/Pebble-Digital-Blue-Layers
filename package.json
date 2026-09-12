@@ -1,0 +1,25 @@
+{
+  "name": "blue-layers",
+  "author": "Fabio PhMS",
+  "version": "3.0.0",
+  "keywords": ["pebble-app"],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Digital Blue Layers",
+    "uuid": "5b6a8881-9f15-4be0-ab6f-32dca3e4283c",
+    "sdkVersion": "3",
+    "enableMultiJS": false,
+    "targetPlatforms": ["aplite", "basalt", "chalk", "diorite", "emery", "flint", "gabbro"],
+    "watchapp": { "watchface": true },
+    "resources": {
+      "media": [
+        { "type": "bitmap", "name": "IMAGE_BACKGROUND", "file": "images/bg_144.png",    "targetPlatforms": ["basalt"] },
+        { "type": "bitmap", "name": "IMAGE_BACKGROUND", "file": "images/bg_bw.png",     "targetPlatforms": ["aplite", "diorite", "flint"] },
+        { "type": "bitmap", "name": "IMAGE_BACKGROUND", "file": "images/bg_chalk.png",  "targetPlatforms": ["chalk"] },
+        { "type": "bitmap", "name": "IMAGE_BACKGROUND", "file": "images/bg_emery.png",  "targetPlatforms": ["emery"] },
+        { "type": "bitmap", "name": "IMAGE_BACKGROUND", "file": "images/bg_gabbro.png", "targetPlatforms": ["gabbro"] }
+      ]
+    }
+  }
+}
