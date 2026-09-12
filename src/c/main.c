@@ -16,18 +16,21 @@ static char s_time_buf[8];
 static char s_date_buf[16];
 static bool s_bt_connected = true;
 
-// Draw a small classic Bluetooth rune, top-left of the given point, in `color`.
-static void draw_bt_glyph(GContext *ctx, GPoint o, GColor color) {
+// Draw a classic Bluetooth rune in a w x h box whose top-left is `o`, in `color`.
+// The rune is defined on a 2:3 grid; w/h let it scale per platform.
+static void draw_bt_glyph(GContext *ctx, GPoint o, GColor color, int w, int h) {
+  const int cx = w / 2, x0 = 0, x1 = w;   // spine x, left/right wing x
+  const int y0 = 0, y1 = h, q1 = h / 4, q3 = 3 * h / 4;
   graphics_context_set_stroke_color(ctx, color);
   graphics_context_set_stroke_width(ctx, 1);
   // vertical spine
-  graphics_draw_line(ctx, GPoint(o.x + 4, o.y),     GPoint(o.x + 4, o.y + 12));
+  graphics_draw_line(ctx, GPoint(o.x + cx, o.y + y0), GPoint(o.x + cx, o.y + y1));
   // upper "wings"
-  graphics_draw_line(ctx, GPoint(o.x + 4, o.y),     GPoint(o.x + 8, o.y + 3));
-  graphics_draw_line(ctx, GPoint(o.x + 8, o.y + 3), GPoint(o.x,     o.y + 9));
+  graphics_draw_line(ctx, GPoint(o.x + cx, o.y + y0), GPoint(o.x + x1, o.y + q1));
+  graphics_draw_line(ctx, GPoint(o.x + x1, o.y + q1), GPoint(o.x + x0, o.y + q3));
   // lower "wings"
-  graphics_draw_line(ctx, GPoint(o.x + 4, o.y + 12), GPoint(o.x + 8, o.y + 9));
-  graphics_draw_line(ctx, GPoint(o.x + 8, o.y + 9),  GPoint(o.x,     o.y + 3));
+  graphics_draw_line(ctx, GPoint(o.x + cx, o.y + y1), GPoint(o.x + x1, o.y + q3));
+  graphics_draw_line(ctx, GPoint(o.x + x1, o.y + q3), GPoint(o.x + x0, o.y + q1));
 }
 
 #ifdef PBL_BW
@@ -45,12 +48,26 @@ static void panel_update_proc(Layer *layer, GContext *ctx) {
 #endif
 
 static void overlay_update_proc(Layer *layer, GContext *ctx) {
-  GRect bounds = layer_get_bounds(layer);
-
   // Bluetooth: show the rune only while disconnected.
-  if (!s_bt_connected) {
-    draw_bt_glyph(ctx, GPoint(bounds.size.w - 12, 6), GColorWhite);
-  }
+  if (s_bt_connected) return;
+  GRect b = layer_get_bounds(layer);
+
+  // Glyph size: a touch bigger on the large emery screen.
+  int gw = 8, gh = 12;
+#if defined(PBL_PLATFORM_EMERY)
+  gw = 11; gh = 16;
+#endif
+
+#if defined(PBL_ROUND)
+  // Round (chalk/gabbro): centred at the top.
+  draw_bt_glyph(ctx, GPoint(b.size.w / 2 - gw / 2, b.size.h / 12), GColorWhite, gw, gh);
+#else
+  // Rectangular: top-right, mirroring the clock's left/bottom margins
+  // (13px side + 9px bottom on 144x168, scaled to the screen).
+  int side   = (13 * b.size.w + 72) / 144;
+  int bottom = (9  * b.size.h + 84) / 168;
+  draw_bt_glyph(ctx, GPoint(b.size.w - side - gw, bottom), GColorWhite, gw, gh);
+#endif
 }
 
 static void update_time(void) {
