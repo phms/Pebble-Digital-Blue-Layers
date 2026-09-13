@@ -18,7 +18,13 @@ static TextLayer *s_date_shadow, *s_date_layer;
 static char s_time_buf[8];
 static char s_date_buf[16];
 static bool s_bt_connected = true;
+static bool s_bt_alerted = false;   // disconnected long enough to show icon + buzz
 static int s_time_rest_y;   // clock frame y at rest (nothing obstructing)
+
+// Wait this long, still disconnected, before alerting — swallows the brief
+// dropouts (walking away from the phone, pocket, etc.) that aren't real.
+#define BT_ALERT_DELAY_MS 30000
+static AppTimer *s_bt_timer;   // pending disconnect-alert timer, or NULL
 
 // Draw a classic Bluetooth rune in a w x h box whose top-left is `o`, in `color`.
 // The rune is defined on a 2:3 grid; w/h let it scale per platform.
@@ -52,8 +58,9 @@ static void panel_update_proc(Layer *layer, GContext *ctx) {
 #endif
 
 static void overlay_update_proc(Layer *layer, GContext *ctx) {
-  // Bluetooth: show the rune only while disconnected.
-  if (s_bt_connected) return;
+  // Bluetooth: show the rune only once the disconnect has lasted long enough
+  // (the 30s debounce), not on every momentary drop.
+  if (!s_bt_alerted) return;
   GRect b = layer_get_bounds(layer);
 
   // Glyph size: a touch bigger on the large emery screen.
@@ -142,12 +149,30 @@ static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
   update_time();
 }
 
+// Fires 30s after a disconnect. Alert (show icon + buzz) only if we're STILL
+// disconnected — a reconnect meanwhile cancels this timer, so momentary drops
+// stay silent and iconless.
+static void bt_alert_timeout(void *data) {
+  s_bt_timer = NULL;
+  if (!s_bt_connected) {
+    s_bt_alerted = true;
+    layer_mark_dirty(s_overlay_layer);   // icon appears now, together with...
+    vibes_double_pulse();                 // ...the buzz
+  }
+}
+
 static void bt_handler(bool connected) {
   bool was = s_bt_connected;
   s_bt_connected = connected;
-  layer_mark_dirty(s_overlay_layer);
   if (was && !connected) {
-    vibes_double_pulse();  // buzz once on disconnect
+    // Just dropped: arm the delayed alert (replace any stale timer defensively).
+    // Nothing shows yet — icon and buzz both wait for the timeout.
+    if (s_bt_timer) app_timer_cancel(s_bt_timer);
+    s_bt_timer = app_timer_register(BT_ALERT_DELAY_MS, bt_alert_timeout, NULL);
+  } else if (!was && connected) {
+    // Reconnected: cancel a pending alert and clear the icon if it was showing.
+    if (s_bt_timer) { app_timer_cancel(s_bt_timer); s_bt_timer = NULL; }
+    if (s_bt_alerted) { s_bt_alerted = false; layer_mark_dirty(s_overlay_layer); }
   }
 }
 
@@ -274,6 +299,9 @@ static void window_unload(Window *window) {
 
 static void init(void) {
   s_bt_connected = connection_service_peek_pebble_app_connection();
+  // If we launch already disconnected, reflect it right away (no buzz): this is
+  // a standing state, not a fresh momentary drop, so the debounce doesn't apply.
+  s_bt_alerted = !s_bt_connected;
 
   s_window = window_create();
   window_set_background_color(s_window, GColorBlack);
@@ -290,6 +318,7 @@ static void init(void) {
 }
 
 static void deinit(void) {
+  if (s_bt_timer) app_timer_cancel(s_bt_timer);
   tick_timer_service_unsubscribe();
   connection_service_unsubscribe();
   window_destroy(s_window);
