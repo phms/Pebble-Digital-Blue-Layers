@@ -1,13 +1,16 @@
 #include <pebble.h>
 
 // Digital Blue Layers — 2016 watchface recreation.
-// Blue "layers" wallpaper background + big time, date, battery bar, and a
-// vibrate + icon on Bluetooth disconnect. Battery-friendly: MINUTE_UNIT only.
+// Blue "layers" wallpaper background + big time and date, plus a vibrate and
+// icon on Bluetooth disconnect. The clock rises above a Timeline Quick View
+// peek. Battery-friendly: MINUTE_UNIT only.
 
 static Window *s_window;
 static BitmapLayer *s_bg_layer;
 static GBitmap *s_bg_bitmap;
+#ifdef PBL_BW
 static Layer *s_panel_layer;     // B&W legibility panel behind the text
+#endif
 static Layer *s_overlay_layer;   // BT disconnect indicator
 static TextLayer *s_time_shadow, *s_time_layer;
 static TextLayer *s_date_shadow, *s_date_layer;
@@ -15,6 +18,7 @@ static TextLayer *s_date_shadow, *s_date_layer;
 static char s_time_buf[8];
 static char s_date_buf[16];
 static bool s_bt_connected = true;
+static int s_time_rest_y;   // clock frame y at rest (nothing obstructing)
 
 // Draw a classic Bluetooth rune in a w x h box whose top-left is `o`, in `color`.
 // The rune is defined on a 2:3 grid; w/h let it scale per platform.
@@ -63,11 +67,10 @@ static void overlay_update_proc(Layer *layer, GContext *ctx) {
   // Round (chalk/gabbro): centred at the top.
   o = GPoint(b.size.w / 2 - gw / 2, b.size.h / 12);
 #else
-  // Rectangular: top-right, mirroring the clock's left/bottom margins
-  // (13px side + 9px bottom on 144x168, scaled to the screen).
-  int side   = (13 * b.size.w + 72) / 144;
-  int bottom = (9  * b.size.h + 84) / 168;
-  o = GPoint(b.size.w - side - gw, bottom);
+  // Rectangular: top-right, inset by the same margin as the clock (top inset
+  // mirrors the clock's bottom margin, which equals the left margin).
+  int side = (13 * b.size.w + 72) / 144;
+  o = GPoint(b.size.w - side - gw, side);
 #endif
 
 #ifdef PBL_BW
@@ -79,6 +82,48 @@ static void overlay_update_proc(Layer *layer, GContext *ctx) {
   graphics_fill_circle(ctx, c, r);
 #endif
   draw_bt_glyph(ctx, o, GColorWhite, gw, gh);
+}
+
+// Keep the clock visible above a Timeline Quick View peek: sit ONLY the time
+// just a few pixels above the top of the peek (never lower than its rest spot).
+// The date stays put (it may be covered by the peek — that is intended).
+static void reposition_time(void) {
+  Layer *root = window_get_root_layer(s_window);
+  GRect un = layer_get_unobstructed_bounds(root);
+
+  Layer *tl = text_layer_get_layer(s_time_layer);
+  Layer *sl = text_layer_get_layer(s_time_shadow);
+  GRect tf = layer_get_frame(tl);
+
+  const int gap = 2;   // pixels between the clock frame and the top of the peek
+  int y = s_time_rest_y;
+  int desired = un.origin.y + un.size.h - gap - tf.size.h;
+  if (desired < y) y = desired;   // only lift, never push it lower than rest
+  if (y < 0) y = 0;
+  tf.origin.y = y;                      layer_set_frame(tl, tf);
+  GRect sf = layer_get_frame(sl);  sf.origin.y = y + 1;  layer_set_frame(sl, sf);
+
+#if defined(PBL_BW) || defined(PBL_ROUND)
+  bool obstructed = un.size.h < layer_get_bounds(root).size.h;
+#endif
+#ifdef PBL_BW
+  // Hide the black legibility panel while a notification/peek is showing.
+  layer_set_hidden(s_panel_layer, obstructed);
+#endif
+#ifdef PBL_ROUND
+  // Round: hide the date during a peek — it would otherwise poke out below the
+  // banner on the curved bottom.
+  layer_set_hidden(text_layer_get_layer(s_date_layer), obstructed);
+  layer_set_hidden(text_layer_get_layer(s_date_shadow), obstructed);
+#endif
+}
+
+// Unused on platforms where unobstructed_area_service_subscribe is a no-op
+// (e.g. aplite), so mark it accordingly to keep the build warning-free.
+static void unobstructed_change(AnimationProgress progress, void *context)
+    __attribute__((unused));
+static void unobstructed_change(AnimationProgress progress, void *context) {
+  reposition_time();
 }
 
 static void update_time(void) {
@@ -165,12 +210,13 @@ static void window_load(Window *window) {
   int date_y = bounds.size.h - 22;
 #else
   // Colour rectangular (basalt/emery). Match the 2016 basalt layout and scale
-  // its margins to the screen: 13px side + 9px bottom on 144x168.
+  // its side margin to the screen (13px on 144). The bottom margin uses the
+  // same size as the left margin so the clock is inset equally.
   // Glyph metrics: frame-y -> visual offsets are +41 (LECO_42 bottom),
   // +5/+15 (GOTHIC_14); left side bearings are 3 (LECO) and 1 (GOTHIC).
   GTextAlignment align = GTextAlignmentLeft;
   int side   = (13 * bounds.size.w + 72) / 144;   // ~13 basalt / 18 emery
-  int bottom = (9  * bounds.size.h + 84) / 168;    // ~9  basalt / 12 emery
+  int bottom = side;                               // bottom margin == left margin
 #if defined(PBL_PLATFORM_EMERY)
   int left = side - 4, date_left = side - 1, width = bounds.size.w - side - 4;
   int date_y = bounds.size.h - bottom - 22;        // GOTHIC_18 bottom offset
@@ -204,10 +250,16 @@ static void window_load(Window *window) {
   layer_set_update_proc(s_overlay_layer, overlay_update_proc);
   layer_add_child(root, s_overlay_layer);
 
+  s_time_rest_y = time_f.origin.y;
+  unobstructed_area_service_subscribe(
+      (UnobstructedAreaHandlers){ .change = unobstructed_change }, NULL);
+  reposition_time();   // honour any peek already showing at load
+
   update_time();
 }
 
 static void window_unload(Window *window) {
+  unobstructed_area_service_unsubscribe();
   text_layer_destroy(s_time_layer);
   text_layer_destroy(s_time_shadow);
   text_layer_destroy(s_date_layer);
