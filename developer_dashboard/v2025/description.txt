@@ -4,7 +4,6 @@ Full pack watchface:
 - Time 24/12 format + Date
 - Vibrate on disconnect
 
-Now rebuilt for every Pebble platform: Classic, Time, Time Round, Pebble 2,
-Time 2 and the Core devices.
+Now rebuilt for every Pebble platform: Classic, Time, Time Round, Pebble 2, Time 2 and the Core devices.
 
 If you're enjoying DIGITAL BLUE LAYERS, please click the heart above ;)

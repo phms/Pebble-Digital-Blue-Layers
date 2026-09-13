@@ -58,16 +58,27 @@ static void overlay_update_proc(Layer *layer, GContext *ctx) {
   gw = 11; gh = 16;
 #endif
 
+  GPoint o;
 #if defined(PBL_ROUND)
   // Round (chalk/gabbro): centred at the top.
-  draw_bt_glyph(ctx, GPoint(b.size.w / 2 - gw / 2, b.size.h / 12), GColorWhite, gw, gh);
+  o = GPoint(b.size.w / 2 - gw / 2, b.size.h / 12);
 #else
   // Rectangular: top-right, mirroring the clock's left/bottom margins
   // (13px side + 9px bottom on 144x168, scaled to the screen).
   int side   = (13 * b.size.w + 72) / 144;
   int bottom = (9  * b.size.h + 84) / 168;
-  draw_bt_glyph(ctx, GPoint(b.size.w - side - gw, bottom), GColorWhite, gw, gh);
+  o = GPoint(b.size.w - side - gw, bottom);
 #endif
+
+#ifdef PBL_BW
+  // The dithered B&W art swallows a thin white rune, so seat it in a solid
+  // black disc (white glyph inside a black circle) for legibility.
+  GPoint c = GPoint(o.x + gw / 2, o.y + gh / 2);
+  int r = (gh > gw ? gh : gw) / 2 + 3;
+  graphics_context_set_fill_color(ctx, GColorBlack);
+  graphics_fill_circle(ctx, c, r);
+#endif
+  draw_bt_glyph(ctx, o, GColorWhite, gw, gh);
 }
 
 static void update_time(void) {
@@ -126,11 +137,27 @@ static void window_load(Window *window) {
   //  - colour rectangular (basalt/emery): clock left-aligned, no panel (2016 look)
   //  - B&W rectangular (aplite/diorite/flint): clock centred inside a centred panel
   //  - round (chalk/gabbro): clock centred, lifted off the clipped bottom
+  // emery/gabbro (the largest screens) use one notch-bigger native fonts.
+#if defined(PBL_PLATFORM_EMERY) || defined(PBL_PLATFORM_GABBRO)
+  const char *time_font = FONT_KEY_LECO_60_NUMBERS_AM_PM;
+  const char *date_font = FONT_KEY_GOTHIC_18_BOLD;
+  const int time_h = 68, date_h = 24;
+#else
+  const char *time_font = FONT_KEY_LECO_42_NUMBERS;
+  const char *date_font = FONT_KEY_GOTHIC_14_BOLD;
+  const int time_h = 48, date_h = 18;
+#endif
+
 #if defined(PBL_ROUND)
   GTextAlignment align = GTextAlignmentCenter;
   int left = 0, date_left = 0, width = bounds.size.w;
+#if defined(PBL_PLATFORM_GABBRO)
+  int time_y = bounds.size.h - 118;   // LECO_60 sits higher than LECO_42
+  int date_y = bounds.size.h - 56;
+#else
   int time_y = bounds.size.h - 84;
   int date_y = bounds.size.h - 36;
+#endif
 #elif defined(PBL_BW)
   GTextAlignment align = GTextAlignmentCenter;
   int left = 0, date_left = 0, width = bounds.size.w;
@@ -139,22 +166,24 @@ static void window_load(Window *window) {
 #else
   // Colour rectangular (basalt/emery). Match the 2016 basalt layout and scale
   // its margins to the screen: 13px side + 9px bottom on 144x168.
-  // Glyph metrics (constant, same font sizes everywhere): frame-y -> visual
-  // offsets are +41 (LECO bottom), +5/+15 (GOTHIC top/bottom); left side
-  // bearings are 3 (LECO) and 1 (GOTHIC).
+  // Glyph metrics: frame-y -> visual offsets are +41 (LECO_42 bottom),
+  // +5/+15 (GOTHIC_14); left side bearings are 3 (LECO) and 1 (GOTHIC).
   GTextAlignment align = GTextAlignmentLeft;
   int side   = (13 * bounds.size.w + 72) / 144;   // ~13 basalt / 18 emery
   int bottom = (9  * bounds.size.h + 84) / 168;    // ~9  basalt / 12 emery
+#if defined(PBL_PLATFORM_EMERY)
+  int left = side - 4, date_left = side - 1, width = bounds.size.w - side - 4;
+  int date_y = bounds.size.h - bottom - 22;        // GOTHIC_18 bottom offset
+  int time_y = date_y - 60;                         // gap + LECO_60 height
+#else
   int left = side - 3, date_left = side - 1, width = bounds.size.w - side - 4;
   int date_y = bounds.size.h - bottom - 16;        // GOTHIC bottom offset (+1 to land the baseline)
   int time_y = date_y - 45;                         // date top(+5) - 9px gap - LECO bottom(41)
 #endif
+#endif
 
-  const char *time_font = FONT_KEY_LECO_42_NUMBERS;
-  const char *date_font = FONT_KEY_GOTHIC_14_BOLD;
-
-  GRect time_f = GRect(left, time_y, width, 48);
-  GRect date_f = GRect(date_left, date_y, width, 18);
+  GRect time_f = GRect(left, time_y, width, time_h);
+  GRect date_f = GRect(date_left, date_y, width, date_h);
 
   // Shadow layers sit 1px down-right, in black, for legibility over the art.
   s_time_shadow = make_text(GRect(time_f.origin.x + 1, time_f.origin.y + 1,

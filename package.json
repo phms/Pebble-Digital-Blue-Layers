@@ -1,7 +1,7 @@
 {
   "name": "blue-layers",
   "author": "Fabio PhMS",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "keywords": ["pebble-app"],
   "private": true,
   "dependencies": {},
