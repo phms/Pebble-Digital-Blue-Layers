@@ -23,6 +23,9 @@ export PATH="$HOME/.local/bin:$PATH"
 - Capture a screenshot (does NOT create dirs — `mkdir -p` first): `pebble screenshot --no-open --emulator <p> out.png`
 - **Always `pebble kill` between platforms** — installing onto a running emulator lands on the launcher or shows stale state, which looks like a crash but isn't.
 - `libsndio7` is missing (apt needs a password) but the emulator runs fine without it.
+- After bumping `version` in `package.json`, run `pebble clean` before `pebble build` — the build caches the pbw metadata and otherwise keeps the old `versionLabel`.
+- Test the Timeline Quick View / unobstructed-area handling: `pebble emu-set-timeline-quick-view on --emulator <p>`. aplite/chalk don't render the peek in the emulator; **aplite has no Quick View at all** (the API is a compile-time no-op — `unobstructed_area_service_subscribe` expands to nothing).
+- `pebble emu-bt-connection` does **not** fire the connection handlers in this fork. To exercise BT logic in the emulator, temporarily drive `bt_handler` from an accel-tap (`pebble emu-tap`) subscription; for a BT-icon screenshot, temporarily force the overlay to draw. Vibration is never visible in screenshots.
 
 There are no tests; verification is visual — screenshot the emulator and compare against
 `developer_dashboard/v2016/screenshot-*.png` (the originals) with the Read tool.
@@ -55,9 +58,26 @@ Backgrounds are crops of `assets/original.jpg` (1920×1535). The critical facts:
 
 - Fonts are **native only** (no embedded TTF): time = `FONT_KEY_LECO_42_NUMBERS`,
   date = `FONT_KEY_GOTHIC_14_BOLD`. Verified by pixel-overlap against the originals — don't swap
-  without re-checking against `developer_dashboard/v2016/`.
+  without re-checking against `developer_dashboard/v2016/`. Exception: emery/gabbro use
+  `LECO_60_NUMBERS_AM_PM` (LECO's only larger size) + `GOTHIC_18_BOLD`.
 - Tick uses `MINUTE_UNIT` (battery). Do not switch to `SECOND_UNIT`.
+- The clock rises just above a Timeline Quick View peek (unobstructed-area service); the B&W panel and the
+  round-platform date hide while a peek is showing.
+- BT-disconnect alert (icon + vibrate) is debounced 30s via a one-shot `AppTimer` to swallow momentary drops.
 - The original UUID (`5b6a8881-…`) is intentionally kept so a store update stays the same app.
+
+## App Store (repebble)
+
+- The `pebble publish` CLI **force-publishes** (`isPublished` is hardcoded true). To deploy an
+  **unpublished draft**, POST directly to `POST https://appstore-api.repebble.com/api/dashboard/apps/{app_id}/releases`
+  (multipart: `version`, `releaseNotes`, `isPublished=false`, file `pbwFile`) using `~/.pebble-venv/bin/python`
+  (has `pebble_tool` + `requests`) and a Firebase token from
+  `pebble_tool.account.get_account(auth_provider="firebase").get_access_token()`.
+- app_id is `5778658266202a65ab000225`. The releases endpoint **cannot reuse a version** — bump
+  `package.json` `version` for every release. Screenshots are app-level and persist across releases
+  (multipart field `screenshots_<platform>`, filename must start `<platform>_`; `replaceScreenshots=true` to swap).
+- The live/public version is the newest **published** release; `latest_release` in `/api/v1/developer/me`
+  is just the newest release, published or not (drafts included).
 
 ## Repo layout
 
