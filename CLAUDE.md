@@ -90,6 +90,8 @@ Quick View peek, driven by `unobstructed_change`, and never below `s_time_rest_y
 
 ## App Store (repebble)
 
+- **Release notes are always written in English**, unlike the README (pt-BR). They are store-facing
+  copy for an international audience.
 - The `pebble publish` CLI **force-publishes** (`isPublished` is hardcoded true). To deploy an
   **unpublished draft**, POST directly to `POST https://appstore-api.repebble.com/api/dashboard/apps/{app_id}/releases`
   (multipart: `version`, `releaseNotes`, `isPublished=false`, file `pbwFile`) using `~/.pebble-venv/bin/python`
@@ -98,6 +100,11 @@ Quick View peek, driven by `unobstructed_change`, and never below `s_time_rest_y
 - app_id is `5778658266202a65ab000225`. The releases endpoint **cannot reuse a version** — bump
   `package.json` `version` for every release. Screenshots are app-level and persist across releases
   (multipart field `screenshots_<platform>`, filename must start `<platform>_`; `replaceScreenshots=true` to swap).
+- A release, once created, **cannot be edited via the API**: there is no PATCH/PUT on
+  `.../releases/{release_id}` (404), `GET .../releases` is 405, and re-POSTing the same version is
+  rejected (`400 Version X already exists`). The app-level route `PATCH /api/dashboard/apps/{app_id}`
+  does exist but rejects the Firebase bearer token (401) — it needs a web-dashboard session. So fixing
+  release notes means editing them in the dashboard UI, or shipping a new version.
 - The live/public version is the newest **published** release; `latest_release` in `/api/v1/developer/me`
   is just the newest release, published or not (drafts included).
 
