@@ -49,10 +49,29 @@ Backgrounds are crops of `assets/original.jpg` (1920×1535). The critical facts:
   FS-dithered `assets/emery.png`/`gabbro.png`, all quantized to the palette in
   `assets/pebble_colors_64.act` (the standard Pebble 64-color palette). B&W platforms use
   `resources/images/bg_bw.png`, a **Floyd–Steinberg 1-bit** version (PIL `.convert("1")`).
+- `assets/` holds the **sources**; the build only ever reads `resources/images/bg_*.png`
+  (`bg_144.png` is a copy of `assets/basalt.png`). Requantize in `assets/`, then copy across.
 - Which file goes to which platform is wired per-resource via `targetPlatforms` in
   [package.json](package.json), all under one resource id `IMAGE_BACKGROUND`.
 - Image tooling (numpy/Pillow) is not installed system-wide; use a venv. Pillow-only work uses the
   system `pillow`.
+
+## main.c structure
+
+One file, ~330 lines, no headers. Layer stack bottom-up: background `BitmapLayer`
+(`GCompOpSet`) → `s_panel_layer` (B&W only) → shadow text → time/date text →
+`s_overlay_layer` (the BT rune, drawn procedurally by `draw_bt_glyph` on a 2:3 grid so it
+scales per platform). **Every text layer is paired with a black shadow layer offset +1/+1** —
+that is what keeps white text readable over the art on colour screens.
+
+`window_load` is the layout: three mutually exclusive branches (`PBL_ROUND`, then `PBL_BW`,
+then colour-rectangular) each set `left/width/time_y/date_y/align`, with a separate
+`EMERY || GABBRO` branch for the bigger fonts. The constants are **glyph metrics measured
+against the 2016 screenshots** (the comments name each offset) — swapping a font invalidates
+all of them.
+
+`reposition_time` is the only thing that moves a layer after load: it lifts the clock above a
+Quick View peek, driven by `unobstructed_change`, and never below `s_time_rest_y`.
 
 ## Watchface conventions
 
@@ -63,7 +82,10 @@ Backgrounds are crops of `assets/original.jpg` (1920×1535). The critical facts:
 - Tick uses `MINUTE_UNIT` (battery). Do not switch to `SECOND_UNIT`.
 - The clock rises just above a Timeline Quick View peek (unobstructed-area service); the B&W panel and the
   round-platform date hide while a peek is showing.
-- BT-disconnect alert (icon + vibrate) is debounced 30s via a one-shot `AppTimer` to swallow momentary drops.
+- BT-disconnect alert (icon + vibrate) is debounced 60s (`BT_ALERT_DELAY_MS`, [src/c/main.c](src/c/main.c))
+  via a one-shot `AppTimer` to swallow momentary drops. Note `pebble_app_connection_handler` reports the
+  **companion-app session**, not the BT radio — the SDK exposes no raw-link event — so a phone app killed
+  by battery optimisation is indistinguishable from a real disconnect and can outlast any debounce.
 - The original UUID (`5b6a8881-…`) is intentionally kept so a store update stays the same app.
 
 ## App Store (repebble)

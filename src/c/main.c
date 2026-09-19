@@ -23,7 +23,7 @@ static int s_time_rest_y;   // clock frame y at rest (nothing obstructing)
 
 // Wait this long, still disconnected, before alerting — swallows the brief
 // dropouts (walking away from the phone, pocket, etc.) that aren't real.
-#define BT_ALERT_DELAY_MS 30000
+#define BT_ALERT_DELAY_MS 60000
 static AppTimer *s_bt_timer;   // pending disconnect-alert timer, or NULL
 
 // Draw a classic Bluetooth rune in a w x h box whose top-left is `o`, in `color`.
@@ -59,7 +59,7 @@ static void panel_update_proc(Layer *layer, GContext *ctx) {
 
 static void overlay_update_proc(Layer *layer, GContext *ctx) {
   // Bluetooth: show the rune only once the disconnect has lasted long enough
-  // (the 30s debounce), not on every momentary drop.
+  // (the debounce), not on every momentary drop.
   if (!s_bt_alerted) return;
   GRect b = layer_get_bounds(layer);
 
@@ -149,7 +149,7 @@ static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
   update_time();
 }
 
-// Fires 30s after a disconnect. Alert (show icon + buzz) only if we're STILL
+// Fires 60s after a disconnect. Alert (show icon + buzz) only if we're STILL
 // disconnected — a reconnect meanwhile cancels this timer, so momentary drops
 // stay silent and iconless.
 static void bt_alert_timeout(void *data) {
