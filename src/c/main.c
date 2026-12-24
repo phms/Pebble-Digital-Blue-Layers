@@ -1,9 +1,9 @@
 #include <pebble.h>
 
-// Digital Blue Layers — 2016 watchface recreation.
-// Blue "layers" wallpaper background + big time and date, plus a vibrate and
-// icon on Bluetooth disconnect. The clock rises above a Timeline Quick View
-// peek. Battery-friendly: MINUTE_UNIT only.
+// Digital Blue Layers: a rebuild of the 2016 watchface for all 7 platforms.
+// Blue "layers" wallpaper, big time and date, and a Bluetooth icon plus a buzz
+// when the phone disconnects. The clock rises above a Timeline Quick View peek.
+// Ticks once a minute (MINUTE_UNIT) to save battery.
 
 static Window *s_window;
 static BitmapLayer *s_bg_layer;
@@ -45,12 +45,11 @@ static void draw_bt_glyph(GContext *ctx, GPoint o, GColor color, int w, int h) {
 
 #ifdef PBL_BW
 // On 1-bit screens the dithered art would swallow white text, so the original
-// painted a solid black panel behind the clock. Colour screens don't need it.
+// painted a solid black panel behind the clock. Color screens don't need it.
 static void panel_update_proc(Layer *layer, GContext *ctx) {
   GRect b = layer_get_bounds(layer);
   graphics_context_set_fill_color(ctx, GColorBlack);
-  // Centred panel with equal left/right/top margins, running to the bottom edge
-  // (2016 classic look).
+  // Equal left/right margins, running down to the bottom edge (2016 classic look).
   const int margin = 8;
   graphics_fill_rect(ctx, GRect(margin, b.size.h - 64, b.size.w - 2 * margin, 64),
                      0, GCornerNone);
@@ -71,7 +70,7 @@ static void overlay_update_proc(Layer *layer, GContext *ctx) {
 
   GPoint o;
 #if defined(PBL_ROUND)
-  // Round (chalk/gabbro): centred at the top.
+  // Round (chalk/gabbro): centered at the top.
   o = GPoint(b.size.w / 2 - gw / 2, b.size.h / 12);
 #else
   // Rectangular: top-right, inset by the same margin as the clock (top inset
@@ -93,7 +92,8 @@ static void overlay_update_proc(Layer *layer, GContext *ctx) {
 
 // Keep the clock visible above a Timeline Quick View peek: sit ONLY the time
 // just a few pixels above the top of the peek (never lower than its rest spot).
-// The date stays put (it may be covered by the peek — that is intended).
+// The date stays put: the peek may cover it on rectangular screens (intended),
+// and it is hidden on round ones (see below).
 static void reposition_time(void) {
   Layer *root = window_get_root_layer(s_window);
   GRect un = layer_get_unobstructed_bounds(root);
@@ -149,9 +149,9 @@ static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
   update_time();
 }
 
-// Fires 60s after a disconnect. Alert (show icon + buzz) only if we're STILL
-// disconnected — a reconnect meanwhile cancels this timer, so momentary drops
-// stay silent and iconless.
+// Fires BT_ALERT_DELAY_MS after a disconnect. Alert (show icon + buzz) only if
+// we're STILL disconnected — a reconnect meanwhile cancels this timer, so
+// momentary drops stay silent and iconless.
 static void bt_alert_timeout(void *data) {
   s_bt_timer = NULL;
   if (!s_bt_connected) {
@@ -204,9 +204,9 @@ static void window_load(Window *window) {
 #endif
 
   // Layout differs by screen type:
-  //  - colour rectangular (basalt/emery): clock left-aligned, no panel (2016 look)
-  //  - B&W rectangular (aplite/diorite/flint): clock centred inside a centred panel
-  //  - round (chalk/gabbro): clock centred, lifted off the clipped bottom
+  //  - color rectangular (basalt/emery): clock left-aligned, no panel (2016 look)
+  //  - B&W rectangular (aplite/diorite/flint): clock centered inside a centered panel
+  //  - round (chalk/gabbro): clock centered, lifted off the clipped bottom
   // emery/gabbro (the largest screens) use one notch-bigger native fonts.
 #if defined(PBL_PLATFORM_EMERY) || defined(PBL_PLATFORM_GABBRO)
   const char *time_font = FONT_KEY_LECO_60_NUMBERS_AM_PM;
@@ -234,7 +234,7 @@ static void window_load(Window *window) {
   int time_y = bounds.size.h - 66;
   int date_y = bounds.size.h - 22;
 #else
-  // Colour rectangular (basalt/emery). Match the 2016 basalt layout and scale
+  // Color rectangular (basalt/emery). Match the 2016 basalt layout and scale
   // its side margin to the screen (13px on 144). The bottom margin uses the
   // same size as the left margin so the clock is inset equally.
   // Glyph metrics: frame-y -> visual offsets are +41 (LECO_42 bottom),
@@ -278,7 +278,7 @@ static void window_load(Window *window) {
   s_time_rest_y = time_f.origin.y;
   unobstructed_area_service_subscribe(
       (UnobstructedAreaHandlers){ .change = unobstructed_change }, NULL);
-  reposition_time();   // honour any peek already showing at load
+  reposition_time();   // honor any peek already showing at load
 
   update_time();
 }

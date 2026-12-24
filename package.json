@@ -1,6 +1,9 @@
 {
   "name": "blue-layers",
+  "description": "Clean digital Pebble watchface over a blue layered wallpaper, for all 7 Pebble platforms.",
   "author": "Fabio PhMS",
+  "homepage": "https://apps.repebble.com/5778658266202a65ab000225",
+  "repository": { "type": "git", "url": "https://github.com/phms/Pebble-Digital-Blue-Layers.git" },
   "version": "3.0.3",
   "keywords": ["pebble-app"],
   "private": true,

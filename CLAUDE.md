@@ -16,7 +16,7 @@ If it isn't found: `export PATH="$HOME/.local/bin:$PATH"`.
 - Build all platforms → `build/Pebble-Digital-Blue-Layers.pbw`: `pebble build`
 - Run one platform in the emulator: `pebble install --emulator <emery|basalt|chalk|aplite|diorite|flint|gabbro>`
 - Capture a screenshot (does NOT create dirs — `mkdir -p` first): `pebble screenshot --no-open --emulator <p> out.png`
-- Screenshot every platform (~75 s, handles the kill between platforms): `pebble screenshot --all-platforms --no-open`. It reuses an existing `.pbw`, so build first; output goes to `./screenshots/` (not gitignored).
+- Screenshot every platform (~75 s, handles the kill between platforms): `pebble screenshot --all-platforms --no-open`. It reuses an existing `.pbw`, so build first; output goes to `./screenshots/` (gitignored).
 - "App install succeeded" does not prove the face is showing: a saved emulator profile can keep another watchface active. Look at the image; if it is wrong, use a throwaway profile (not logged in, so don't publish from that shell):
   ```bash
   export XDG_DATA_HOME=$(mktemp -d); mkdir "$XDG_DATA_HOME/pebble-sdk"; ln -s ~/.local/share/pebble-sdk/SDKs "$XDG_DATA_HOME/pebble-sdk/"
@@ -66,10 +66,10 @@ One file, ~330 lines, no headers. Layer stack bottom-up: background `BitmapLayer
 (`GCompOpSet`) → `s_panel_layer` (B&W only) → shadow text → time/date text →
 `s_overlay_layer` (the BT rune, drawn procedurally by `draw_bt_glyph` on a 2:3 grid so it
 scales per platform). **Every text layer is paired with a black shadow layer offset +1/+1** —
-that is what keeps white text readable over the art on colour screens.
+that is what keeps white text readable over the art on color screens.
 
 `window_load` is the layout: three mutually exclusive branches (`PBL_ROUND`, then `PBL_BW`,
-then colour-rectangular) each set `left/width/time_y/date_y/align`, with a separate
+then color-rectangular) each set `left/width/time_y/date_y/align`, with a separate
 `EMERY || GABBRO` branch for the bigger fonts. The constants are **glyph metrics measured
 against the 2016 screenshots** (the comments name each offset) — swapping a font invalidates
 all of them.
@@ -94,8 +94,8 @@ Quick View peek, driven by `unobstructed_change`, and never below `s_time_rest_y
 
 ## App Store (repebble)
 
-- **Release notes are always written in English**, unlike the README (pt-BR). They are store-facing
-  copy for an international audience.
+- **Release notes are always written in English**: they are store-facing copy for an international
+  audience.
 - The `pebble publish` CLI **force-publishes** (`isPublished` is hardcoded true). To deploy an
   **unpublished draft**, POST directly to `POST https://appstore-api.repebble.com/api/dashboard/apps/{app_id}/releases`
   (multipart: `version`, `releaseNotes`, `isPublished=false`, file `pbwFile`) using `~/.pebble-venv/bin/python`
@@ -118,4 +118,5 @@ Quick View peek, driven by `unobstructed_change`, and never below `s_time_rest_y
 - `developer_dashboard/v2025/` — this rebuild's screenshots, store icons and store description.
 - `.claude/skills/pebble-watchface/` — the bundled Pebble skill.
 
-Note: `README.md` is in Brazilian Portuguese (repo policy: READMEs are pt-BR).
+Language: everything in this repo is in **English**, `README.md` included. `README.pt-BR.md` is its
+Brazilian Portuguese translation; change both together.
