@@ -125,7 +125,8 @@ Quick View peek, driven by `unobstructed_change`, and never below `s_time_rest_y
 ## Repo layout
 
 - `archive/v2.0-2016/` — original binaries, screenshots, store listing (reference, don't edit).
-- `store/` — store description, icons and screenshots. Screenshot names start with `<platform>_`, as the
+- `store/` — store description, banner, icons and screenshots. The banner (720×320) can only be uploaded in
+  the web dashboard, once per platform; its background is original art, not the wallpaper. Screenshot names start with `<platform>_`, as the
   store requires.
 - `.claude/skills/pebble-watchface/` — third-party Pebble skill (coredevices/pebble-watchface-agent-skill).
   Local only and gitignored: it has no license, so never commit it.

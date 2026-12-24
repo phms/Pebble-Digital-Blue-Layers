@@ -60,7 +60,7 @@ wscript                 # standard Pebble SDK build script
 src/c/main.c            # the whole watchface
 resources/images/       # backgrounds the build uses, one per screen type
 assets/                 # wallpaper crops and the Pebble 64-color palette
-store/                  # Appstore material: description, icons and screenshots
+store/                  # Appstore material: description, banner, icons and screenshots
 archive/v2.0-2016/      # the original 2016 release: compiled app, screenshots and listing
 ```
 
