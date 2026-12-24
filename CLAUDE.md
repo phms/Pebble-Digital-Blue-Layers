@@ -10,17 +10,17 @@ from one codebase and one `pebble build`.
 
 ## Environment / commands
 
-The Pebble CLI is **not on the default PATH**. Every shell that runs `pebble` must first:
-
-```bash
-export PATH="$HOME/.local/bin:$PATH"
-```
-
-(`pebble` is a symlink to `~/.pebble-venv/bin/pebble`, pebble-tool 5.0.40, SDK 4.33.1.)
+`~/.local/bin/pebble` is a symlink to `~/.pebble-venv/bin/pebble` (pebble-tool 5.0.40, SDK 4.33.1).
+If it isn't found: `export PATH="$HOME/.local/bin:$PATH"`.
 
 - Build all platforms → `build/Pebble-Digital-Blue-Layers.pbw`: `pebble build`
 - Run one platform in the emulator: `pebble install --emulator <emery|basalt|chalk|aplite|diorite|flint|gabbro>`
 - Capture a screenshot (does NOT create dirs — `mkdir -p` first): `pebble screenshot --no-open --emulator <p> out.png`
+- Screenshot every platform (~75 s, handles the kill between platforms): `pebble screenshot --all-platforms --no-open`. It reuses an existing `.pbw`, so build first; output goes to `./screenshots/` (not gitignored).
+- "App install succeeded" does not prove the face is showing: a saved emulator profile can keep another watchface active. Look at the image; if it is wrong, use a throwaway profile (not logged in, so don't publish from that shell):
+  ```bash
+  export XDG_DATA_HOME=$(mktemp -d); mkdir "$XDG_DATA_HOME/pebble-sdk"; ln -s ~/.local/share/pebble-sdk/SDKs "$XDG_DATA_HOME/pebble-sdk/"
+  ```
 - **Always `pebble kill` between platforms** — installing onto a running emulator lands on the launcher or shows stale state, which looks like a crash but isn't.
 - `libsndio7` is missing (apt needs a password) but the emulator runs fine without it.
 - After bumping `version` in `package.json`, run `pebble clean` before `pebble build` — the build caches the pbw metadata and otherwise keeps the old `versionLabel`.
@@ -28,7 +28,8 @@ export PATH="$HOME/.local/bin:$PATH"
 - `pebble emu-bt-connection` does **not** fire the connection handlers in this fork. To exercise BT logic in the emulator, temporarily drive `bt_handler` from an accel-tap (`pebble emu-tap`) subscription; for a BT-icon screenshot, temporarily force the overlay to draw. Vibration is never visible in screenshots.
 
 There are no tests; verification is visual — screenshot the emulator and compare against
-`developer_dashboard/v2016/screenshot-*.png` (the originals) with the Read tool.
+`developer_dashboard/v2016/screenshot-*.png` (the originals: basalt, chalk, classic) with the Read tool.
+For the other platforms, compare against `developer_dashboard/v2025/screenshots/`.
 
 ## Platforms and color depth
 
@@ -42,13 +43,16 @@ docs calling it color). `basalt`, `chalk`, `emery`, `gabbro` are 64-color. `chal
 Backgrounds are crops of `assets/original.jpg` (1920×1535). The critical facts:
 
 - **The 2016 crops are horizontally MIRRORED** relative to the matrix. Any new crop must be
-  `FLIP_LEFT_RIGHT`ed before resize, or it won't match. Exact crop boxes are in Claude's memory
-  file `blue-layers-crop-geometry`.
+  `FLIP_LEFT_RIGHT`ed before resize, or it won't match. Boxes (x, y, w, h) in `original.jpg`:
+  basalt `778,694,720,840` · emery `778,694,720,821` · chalk and gabbro `698,634,888,888`.
+- Recipe (reproduces emery/gabbro exactly): crop → flip → resize `LANCZOS` →
+  `quantize(palette=<.act>, dither=FLOYDSTEINBERG)`.
 - **Feed the build pre-quantized images, not smooth RGB.** The SDK's auto-quantization bands badly;
   quantize yourself first. Color platforms use the existing `assets/basalt.png`/`chalk.png` and the
   FS-dithered `assets/emery.png`/`gabbro.png`, all quantized to the palette in
   `assets/pebble_colors_64.act` (the standard Pebble 64-color palette). B&W platforms use
-  `resources/images/bg_bw.png`, a **Floyd–Steinberg 1-bit** version (PIL `.convert("1")`).
+  `resources/images/bg_bw.png`, a **Floyd–Steinberg 1-bit** version of `assets/basalt-original.png`
+  (`.convert("RGB").convert("L").convert("1")`; skipping the `L` step gives a different dither).
 - `assets/` holds the **sources**; the build only ever reads `resources/images/bg_*.png`
   (`bg_144.png` is a copy of `assets/basalt.png`). Requantize in `assets/`, then copy across.
 - Which file goes to which platform is wired per-resource via `targetPlatforms` in
@@ -111,13 +115,7 @@ Quick View peek, driven by `unobstructed_change`, and never below `s_time_rest_y
 ## Repo layout
 
 - `developer_dashboard/v2016/` — original binaries, screenshots, store listing (reference, don't edit).
-- `developer_dashboard/v2025/` — this rebuild's screenshots and store icons.
-- `.claude/skills/pebble-watchface/` — the bundled Pebble skill + `samples/` used as reference.
+- `developer_dashboard/v2025/` — this rebuild's screenshots, store icons and store description.
+- `.claude/skills/pebble-watchface/` — the bundled Pebble skill.
 
 Note: `README.md` is in Brazilian Portuguese (repo policy: READMEs are pt-BR).
-
-## Other agent config
-
-A Gemini CLI config exists at `~/.gemini/settings.json`. To import its importable pieces into Claude
-Code, reply `/import` (then `/import --yes=<digest>`); if `/import` isn't available here, run
-`claude import` from a terminal.
