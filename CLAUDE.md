@@ -10,8 +10,8 @@ from one codebase and one `pebble build`.
 
 ## Environment / commands
 
-`~/.local/bin/pebble` is a symlink to `~/.pebble-venv/bin/pebble` (pebble-tool 5.0.40, SDK 4.33.1).
-If it isn't found: `export PATH="$HOME/.local/bin:$PATH"`.
+`~/.local/bin/pebble` is a symlink into a venv, `~/.pebble-venv-5.5.1` (pebble-tool 5.5.1, SDK 4.44; this
+SDK needs pebble-tool 5.1.0 or later). If it isn't found: `export PATH="$HOME/.local/bin:$PATH"`.
 
 - Build all platforms → `build/Pebble-Digital-Blue-Layers.pbw`: `pebble build`
 - Run one platform in the emulator: `pebble install --emulator <emery|basalt|chalk|aplite|diorite|flint|gabbro>`
@@ -25,7 +25,8 @@ If it isn't found: `export PATH="$HOME/.local/bin:$PATH"`.
 - `libsndio7` is missing (apt needs a password) but the emulator runs fine without it.
 - After bumping `version` in `package.json`, run `pebble clean` before `pebble build` — the build caches the pbw metadata and otherwise keeps the old `versionLabel`.
 - Test the Timeline Quick View / unobstructed-area handling: `pebble emu-set-timeline-quick-view on --emulator <p>`. aplite/chalk don't render the peek in the emulator; **aplite has no Quick View at all** (the API is a compile-time no-op — `unobstructed_area_service_subscribe` expands to nothing).
-- `pebble emu-bt-connection` does **not** fire the connection handlers in this fork. To exercise BT logic in the emulator, temporarily drive `bt_handler` from an accel-tap (`pebble emu-tap`) subscription; for a BT-icon screenshot, temporarily force the overlay to draw. Vibration is never visible in screenshots.
+- `pebble emu-bt-connection` does **not** fire the connection handlers on emery/flint/gabbro, and on the older platforms it cuts the tool off from the emulator (every later command fails). To exercise BT logic in the emulator, temporarily drive `bt_handler` from an accel-tap (`pebble emu-tap`) subscription; for a BT-icon screenshot, temporarily force the overlay to draw.
+- Emulators can run in parallel (4 at a time is fine) if each has its own `TMPDIR` and `XDG_DATA_HOME`; `pebble kill` then only stops that one. With the default `TMPDIR` it kills every emulator, including ones another session is using.
 
 There are no tests; verification is visual — screenshot the emulator and compare against
 `archive/v2.0-2016/screenshot-*.png` (the originals: basalt, chalk, classic) with the Read tool.
@@ -89,19 +90,25 @@ Quick View peek, driven by `unobstructed_change`, and never below `s_time_rest_y
 - Tick uses `MINUTE_UNIT` (battery). Do not switch to `SECOND_UNIT`.
 - The clock rises just above a Timeline Quick View peek (unobstructed-area service); the B&W panel and the
   round-platform date hide while a peek is showing.
-- BT-disconnect alert (icon + vibrate) is debounced 60s (`BT_ALERT_DELAY_MS`, [src/c/main.c](src/c/main.c))
+- The BT-disconnect alert is an **icon only, with no vibration** (removed in 3.1.0 on purpose). It is debounced 60s (`BT_ALERT_DELAY_MS`, [src/c/main.c](src/c/main.c))
   via a one-shot `AppTimer` to swallow momentary drops. Note `pebble_app_connection_handler` reports the
   **companion-app session**, not the BT radio — the SDK exposes no raw-link event — so a phone app killed
   by battery optimisation is indistinguishable from a real disconnect and can outlast any debounce.
+- Permissions: the pbw is built as `manifestVersion` 2 (the SDK default), where an app only gets what it
+  declares in `usesPermissions`. This face declares nothing because it has no phone-side JavaScript,
+  health, microphone or companion app; the connection service needs no permission. Adding any of those
+  means declaring it (guide: developer.repebble.com/guides/plugins/preview, "Permissions").
 - The original UUID (`5b6a8881-…`) is intentionally kept so a store update stays the same app.
 
 ## App Store (repebble)
 
 - **Release notes are always written in English**: they are store-facing copy for an international
   audience.
+- To publish a tested build as it is: `pebble publish --non-interactive --pbw build/Pebble-Digital-Blue-Layers.pbw --release-notes "…"`.
+  It goes live at once, with no emulator run and no change to the store screenshots.
 - The `pebble publish` CLI **force-publishes** (`isPublished` is hardcoded true). To deploy an
   **unpublished draft**, POST directly to `POST https://appstore-api.repebble.com/api/dashboard/apps/{app_id}/releases`
-  (multipart: `version`, `releaseNotes`, `isPublished=false`, file `pbwFile`) using `~/.pebble-venv/bin/python`
+  (multipart: `version`, `releaseNotes`, `isPublished=false`, file `pbwFile`) using `~/.pebble-venv-5.5.1/bin/python`
   (has `pebble_tool` + `requests`) and a Firebase token from
   `pebble_tool.account.get_account(auth_provider="firebase").get_access_token()`.
 - app_id is `5778658266202a65ab000225`. The releases endpoint **cannot reuse a version** — bump

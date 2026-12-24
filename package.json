@@ -5,7 +5,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "homepage": "https://apps.repebble.com/5778658266202a65ab000225",
   "repository": { "type": "git", "url": "https://github.com/phms/Pebble-Digital-Blue-Layers.git" },
-  "version": "3.0.3",
+  "version": "3.1.0",
   "keywords": ["pebble-app"],
   "private": true,
   "dependencies": {},

@@ -1,8 +1,8 @@
 #include <pebble.h>
 
 // Digital Blue Layers: a rebuild of the 2016 watchface for all 7 platforms.
-// Blue "layers" wallpaper, big time and date, and a Bluetooth icon plus a buzz
-// when the phone disconnects. The clock rises above a Timeline Quick View peek.
+// Blue "layers" wallpaper, big time and date, and a Bluetooth icon when the
+// phone disconnects. The clock rises above a Timeline Quick View peek.
 // Ticks once a minute (MINUTE_UNIT) to save battery.
 
 static Window *s_window;
@@ -18,7 +18,7 @@ static TextLayer *s_date_shadow, *s_date_layer;
 static char s_time_buf[8];
 static char s_date_buf[16];
 static bool s_bt_connected = true;
-static bool s_bt_alerted = false;   // disconnected long enough to show icon + buzz
+static bool s_bt_alerted = false;   // disconnected long enough to show the icon
 static int s_time_rest_y;   // clock frame y at rest (nothing obstructing)
 
 // Wait this long, still disconnected, before alerting — swallows the brief
@@ -149,15 +149,14 @@ static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
   update_time();
 }
 
-// Fires BT_ALERT_DELAY_MS after a disconnect. Alert (show icon + buzz) only if
-// we're STILL disconnected — a reconnect meanwhile cancels this timer, so
-// momentary drops stay silent and iconless.
+// Fires BT_ALERT_DELAY_MS after a disconnect. Show the icon only if we're STILL
+// disconnected — a reconnect meanwhile cancels this timer, so momentary drops
+// never show it. The alert is visual only: the watch does not vibrate.
 static void bt_alert_timeout(void *data) {
   s_bt_timer = NULL;
   if (!s_bt_connected) {
     s_bt_alerted = true;
-    layer_mark_dirty(s_overlay_layer);   // icon appears now, together with...
-    vibes_double_pulse();                 // ...the buzz
+    layer_mark_dirty(s_overlay_layer);
   }
 }
 
@@ -166,7 +165,7 @@ static void bt_handler(bool connected) {
   s_bt_connected = connected;
   if (was && !connected) {
     // Just dropped: arm the delayed alert (replace any stale timer defensively).
-    // Nothing shows yet — icon and buzz both wait for the timeout.
+    // Nothing shows yet — the icon waits for the timeout.
     if (s_bt_timer) app_timer_cancel(s_bt_timer);
     s_bt_timer = app_timer_register(BT_ALERT_DELAY_MS, bt_alert_timeout, NULL);
   } else if (!was && connected) {
@@ -299,7 +298,7 @@ static void window_unload(Window *window) {
 
 static void init(void) {
   s_bt_connected = connection_service_peek_pebble_app_connection();
-  // If we launch already disconnected, reflect it right away (no buzz): this is
+  // If we launch already disconnected, reflect it right away: this is
   // a standing state, not a fresh momentary drop, so the debounce doesn't apply.
   s_bt_alerted = !s_bt_connected;
 

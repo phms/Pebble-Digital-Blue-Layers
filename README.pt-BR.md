@@ -18,8 +18,8 @@ vez em 2016 e agora refeito para as 7 plataformas Pebble.
 
 - Hora em formato 12h ou 24h, conforme a configuração do relógio
 - Data com dia da semana, dia e mês
-- Ícone de Bluetooth e vibração quando o celular fica 60 segundos desconectado, para que quedas
-  rápidas não incomodem
+- Ícone de Bluetooth quando o celular fica 60 segundos desconectado, para que quedas rápidas não o
+  mostrem
 - O relógio sobe para continuar visível acima do Timeline Quick View
 - Atualiza uma vez por minuto para economizar bateria
 

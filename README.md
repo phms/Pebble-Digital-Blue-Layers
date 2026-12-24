@@ -18,8 +18,7 @@ now rebuilt for all 7 Pebble platforms.
 
 - Time in 12h or 24h format, following the watch setting
 - Date with weekday, day and month
-- Bluetooth icon and vibration when the phone has been disconnected for 60 seconds, so brief drops
-  stay silent
+- Bluetooth icon when the phone has been disconnected for 60 seconds, so brief drops don't show it
 - The clock moves up to stay visible above a Timeline Quick View
 - Updates once a minute to save battery
 

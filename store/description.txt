@@ -2,7 +2,7 @@ Clean and easy-to-read digital watchface with a nice wallpaper.
 
 Full pack watchface:
 - Time 24/12 format + Date
-- Vibrate on disconnect
+- Bluetooth icon on disconnect
 
 Now rebuilt for every Pebble platform: Classic, Time, Time Round, Pebble 2, Time 2 and the Core devices.
 
