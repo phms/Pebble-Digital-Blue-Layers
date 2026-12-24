@@ -28,8 +28,8 @@ If it isn't found: `export PATH="$HOME/.local/bin:$PATH"`.
 - `pebble emu-bt-connection` does **not** fire the connection handlers in this fork. To exercise BT logic in the emulator, temporarily drive `bt_handler` from an accel-tap (`pebble emu-tap`) subscription; for a BT-icon screenshot, temporarily force the overlay to draw. Vibration is never visible in screenshots.
 
 There are no tests; verification is visual — screenshot the emulator and compare against
-`developer_dashboard/v2016/screenshot-*.png` (the originals: basalt, chalk, classic) with the Read tool.
-For the other platforms, compare against `developer_dashboard/v2025/screenshots/`.
+`archive/v2.0-2016/screenshot-*.png` (the originals: basalt, chalk, classic) with the Read tool.
+For the other platforms, compare against `store/screenshots/`.
 
 ## Platforms and color depth
 
@@ -40,10 +40,12 @@ docs calling it color). `basalt`, `chalk`, `emery`, `gabbro` are 64-color. `chal
 
 ## Background image pipeline (the non-obvious part)
 
-Backgrounds are crops of `assets/original.jpg` (1920×1535). The critical facts:
+Backgrounds are crops of a 1920×1535 wallpaper that is **deliberately not in this repo or its history**
+(its license is unknown). Never commit it; ask the owner for the file if a new crop is needed. The
+critical facts:
 
-- **The 2016 crops are horizontally MIRRORED** relative to the matrix. Any new crop must be
-  `FLIP_LEFT_RIGHT`ed before resize, or it won't match. Boxes (x, y, w, h) in `original.jpg`:
+- **The 2016 crops are horizontally MIRRORED** relative to the wallpaper. Any new crop must be
+  `FLIP_LEFT_RIGHT`ed before resize, or it won't match. Boxes (x, y, w, h) in the wallpaper:
   basalt `778,694,720,840` · emery `778,694,720,821` · chalk and gabbro `698,634,888,888`.
 - Recipe (reproduces emery/gabbro exactly): crop → flip → resize `LANCZOS` →
   `quantize(palette=<.act>, dither=FLOYDSTEINBERG)`.
@@ -51,10 +53,11 @@ Backgrounds are crops of `assets/original.jpg` (1920×1535). The critical facts:
   quantize yourself first. Color platforms use the existing `assets/basalt.png`/`chalk.png` and the
   FS-dithered `assets/emery.png`/`gabbro.png`, all quantized to the palette in
   `assets/pebble_colors_64.act` (the standard Pebble 64-color palette). B&W platforms use
-  `resources/images/bg_bw.png`, a **Floyd–Steinberg 1-bit** version of `assets/basalt-original.png`
+  `resources/images/background-bw.png`, a **Floyd–Steinberg 1-bit** version of `assets/basalt-original.png`
   (`.convert("RGB").convert("L").convert("1")`; skipping the `L` step gives a different dither).
-- `assets/` holds the **sources**; the build only ever reads `resources/images/bg_*.png`
-  (`bg_144.png` is a copy of `assets/basalt.png`). Requantize in `assets/`, then copy across.
+- `assets/` holds the **sources**; the build only ever reads
+  `resources/images/background-*.png`, which are copies of `assets/<platform>.png` (except
+  `background-bw.png`). Requantize in `assets/`, then copy across.
 - Which file goes to which platform is wired per-resource via `targetPlatforms` in
   [package.json](package.json), all under one resource id `IMAGE_BACKGROUND`.
 - Image tooling (numpy/Pillow) is not installed system-wide; use a venv. Pillow-only work uses the
@@ -81,7 +84,7 @@ Quick View peek, driven by `unobstructed_change`, and never below `s_time_rest_y
 
 - Fonts are **native only** (no embedded TTF): time = `FONT_KEY_LECO_42_NUMBERS`,
   date = `FONT_KEY_GOTHIC_14_BOLD`. Verified by pixel-overlap against the originals — don't swap
-  without re-checking against `developer_dashboard/v2016/`. Exception: emery/gabbro use
+  without re-checking against `archive/v2.0-2016/`. Exception: emery/gabbro use
   `LECO_60_NUMBERS_AM_PM` (LECO's only larger size) + `GOTHIC_18_BOLD`.
 - Tick uses `MINUTE_UNIT` (battery). Do not switch to `SECOND_UNIT`.
 - The clock rises just above a Timeline Quick View peek (unobstructed-area service); the B&W panel and the
@@ -114,9 +117,13 @@ Quick View peek, driven by `unobstructed_change`, and never below `s_time_rest_y
 
 ## Repo layout
 
-- `developer_dashboard/v2016/` — original binaries, screenshots, store listing (reference, don't edit).
-- `developer_dashboard/v2025/` — this rebuild's screenshots, store icons and store description.
-- `.claude/skills/pebble-watchface/` — the bundled Pebble skill.
+- `archive/v2.0-2016/` — original binaries, screenshots, store listing (reference, don't edit).
+- `store/` — store description, icons and screenshots. Screenshot names start with `<platform>_`, as the
+  store requires.
+- `.claude/skills/pebble-watchface/` — third-party Pebble skill (coredevices/pebble-watchface-agent-skill).
+  Local only and gitignored: it has no license, so never commit it.
+
+License: PolyForm Noncommercial 1.0.0 for the code (`LICENSE.md`); it does not cover the images.
 
 Language: everything in this repo is in **English**, `README.md` included. `README.pt-BR.md` is its
 Brazilian Portuguese translation; change both together.

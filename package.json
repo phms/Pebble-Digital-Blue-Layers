@@ -2,6 +2,7 @@
   "name": "blue-layers",
   "description": "Clean digital Pebble watchface over a blue layered wallpaper, for all 7 Pebble platforms.",
   "author": "Fabio PhMS",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "homepage": "https://apps.repebble.com/5778658266202a65ab000225",
   "repository": { "type": "git", "url": "https://github.com/phms/Pebble-Digital-Blue-Layers.git" },
   "version": "3.0.3",
@@ -17,11 +18,11 @@
     "watchapp": { "watchface": true },
     "resources": {
       "media": [
-        { "type": "bitmap", "name": "IMAGE_BACKGROUND", "file": "images/bg_144.png",    "targetPlatforms": ["basalt"] },
-        { "type": "bitmap", "name": "IMAGE_BACKGROUND", "file": "images/bg_bw.png",     "targetPlatforms": ["aplite", "diorite", "flint"] },
-        { "type": "bitmap", "name": "IMAGE_BACKGROUND", "file": "images/bg_chalk.png",  "targetPlatforms": ["chalk"] },
-        { "type": "bitmap", "name": "IMAGE_BACKGROUND", "file": "images/bg_emery.png",  "targetPlatforms": ["emery"] },
-        { "type": "bitmap", "name": "IMAGE_BACKGROUND", "file": "images/bg_gabbro.png", "targetPlatforms": ["gabbro"] }
+        { "type": "bitmap", "name": "IMAGE_BACKGROUND", "file": "images/background-basalt.png", "targetPlatforms": ["basalt"] },
+        { "type": "bitmap", "name": "IMAGE_BACKGROUND", "file": "images/background-bw.png",     "targetPlatforms": ["aplite", "diorite", "flint"] },
+        { "type": "bitmap", "name": "IMAGE_BACKGROUND", "file": "images/background-chalk.png",  "targetPlatforms": ["chalk"] },
+        { "type": "bitmap", "name": "IMAGE_BACKGROUND", "file": "images/background-emery.png",  "targetPlatforms": ["emery"] },
+        { "type": "bitmap", "name": "IMAGE_BACKGROUND", "file": "images/background-gabbro.png", "targetPlatforms": ["gabbro"] }
       ]
     }
   }

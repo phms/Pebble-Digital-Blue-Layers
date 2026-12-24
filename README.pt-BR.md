@@ -6,10 +6,10 @@ Um mostrador digital limpo para Pebble, sobre um wallpaper de camadas azuis. Pub
 vez em 2016 e agora refeito para as 7 plataformas Pebble.
 
 <p>
-  <img src="developer_dashboard/v2025/screenshots/basalt%20-%20Time.png" alt="Pebble Time" height="168">
-  <img src="developer_dashboard/v2025/screenshots/aplite%20-%20Classic.png" alt="Pebble Classic, preto e branco" height="168">
-  <img src="developer_dashboard/v2025/screenshots/emery%20-%20Time%202.png" alt="Pebble Time 2" height="168">
-  <img src="developer_dashboard/v2025/screenshots/gabbro%20-%20Round%202.png" alt="Pebble Round 2" height="168">
+  <img src="store/screenshots/basalt_pebble-time.png" alt="Pebble Time" height="168">
+  <img src="store/screenshots/aplite_pebble-classic.png" alt="Pebble Classic, preto e branco" height="168">
+  <img src="store/screenshots/emery_pebble-time-2.png" alt="Pebble Time 2" height="168">
+  <img src="store/screenshots/gabbro_pebble-round-2.png" alt="Pebble Round 2" height="168">
 </p>
 
 **[Baixe na Pebble Appstore](https://apps.repebble.com/5778658266202a65ab000225)**
@@ -60,8 +60,9 @@ package.json            # metadados do app e qual fundo vai para cada plataforma
 wscript                 # script de build padrão do Pebble SDK
 src/c/main.c            # a watchface inteira
 resources/images/       # fundos usados no build, um por tipo de tela
-assets/                 # wallpaper de origem, seus recortes e a paleta de 64 cores do Pebble
-developer_dashboard/    # material da loja: v2016 (original) e v2025 (esta versão)
+assets/                 # recortes do wallpaper e a paleta de 64 cores do Pebble
+store/                  # material da Appstore: descrição, ícones e capturas de tela
+archive/v2.0-2016/      # a versão original de 2016: app compilado, capturas e texto da loja
 ```
 
 ## Como foi refeito
@@ -75,6 +76,14 @@ e do wallpaper de origem.
   sólido atrás do relógio para facilitar a leitura, como na versão de 2016.
 - **Fontes:** só as que já vêm no relógio, Leco para a hora e Gothic Bold para a data.
 - **Mesmo app:** mantém o UUID de 2016, então é instalado como atualização do original.
+
+## Licença
+
+O código usa a [PolyForm Noncommercial License 1.0.0](LICENSE.md) (em inglês): você pode usar, alterar
+e compartilhar para qualquer fim não comercial. O uso comercial não é permitido.
+
+A licença não cobre as imagens. Os fundos, os ícones e as capturas de tela derivam de um wallpaper que
+não é licenciado aqui e não está incluído neste repositório.
 
 ## Créditos
 

@@ -2,3 +2,6 @@ build/
 /screenshots/
 *.pbw
 .lock-waf_*
+
+# Third-party agent skill, installed locally: github.com/coredevices/pebble-watchface-agent-skill
+/.claude/skills/pebble-watchface/
